@@ -99,6 +99,23 @@ label.f{display:block;font-size:13px;font-weight:700;color:#4a5072;margin:14px 0
 .rep .act{display:flex;gap:8px;margin-top:8px}
 .rep .act button{flex:1;padding:9px;border-radius:9px;font-weight:700;font-size:14px;background:var(--soft);color:var(--ind)}
 .rep .act button.d{background:#fde2e2;color:var(--red)}
+/* 준비 현황판 */
+.room.st-room{border:1.5px solid var(--ind2)}
+.sbar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#e4e6f6;margin-top:8px}
+.sbar i{display:block;height:100%}.sbar .d{background:#1f9d61}.sbar .c{background:#f5b041}
+.sthead{background:#fff;border-radius:14px;padding:14px;margin-bottom:4px}
+.sthead .big{font-size:22px;font-weight:800}.sthead .big small{font-size:14px;color:var(--mut);font-weight:700;margin-left:6px}
+.sthead .upd{font-size:12.5px;color:var(--mut);margin-top:8px;line-height:1.5}
+.sthead .act{display:flex;gap:8px;margin-top:12px}
+.sthead .act button{flex:1;padding:11px;border-radius:10px;font-weight:700;font-size:14.5px;background:var(--soft);color:var(--ind)}
+.sthead .act button.p{background:var(--ind);color:#fff}
+.stt{font-size:15px;font-weight:800;margin:18px 4px 8px}
+.strow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:4px 10px 4px 4px;margin-bottom:8px;border-left:5px solid #c9cde4}
+.strow.done{border-left-color:#1f9d61}.strow.check{border-left-color:#f5b041}.strow.todo{border-left-color:var(--red)}
+.strow .go{flex:1;min-width:0;text-align:left;padding:9px 8px;border-radius:10px}
+.strow .go b{display:block;font-size:15.5px;word-break:break-word}
+.strow .go span{display:block;font-size:13px;color:var(--mut);margin-top:2px;word-break:break-word;line-height:1.45}
+.strow .mk{flex:none;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;background:var(--bg);color:#4a5072}
 /* 시트(메뉴) */
 .sheet{position:fixed;inset:0;background:rgba(20,24,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet .pn{background:#fff;width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
@@ -120,6 +137,8 @@ const SB = 'https://tntywsmcdnxtqrejawbh.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRudHl3c21jZG54dHFyZWphd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwMDA1NDAsImV4cCI6MjEwODU3NjU0MH0.d7aXbEOQDNO9rWLQzjL7iq31xZHgiLkcTO4PLLEe2ro';
 const VAPID = 'BIyt0ZFeUJegEU6NOMAez7P_bwhOm9bCnUE7cvG2Eg6YPn694Xh-JuvwecVglkmnG-jLYnKQpJq3lEwEHDAwGMA';
 const POLL = 3000;
+// 준비 현황판: 이 시각 이후 학생이 '완료'라고 답한 팀을 완료로 셉니다. (12/29 오후 9:37 공지 기준)
+const DONE_FROM = '2026-12-29T21:37:00+09:00';
 
 /* ===== 도구 ===== */
 const $ = (s, el = document) => el.querySelector(s);
@@ -262,13 +281,13 @@ function stopPoll() { clearTimeout(timer); timer = null; }
 async function openRoom(code) {
   room = code; lastId = 0; msgs = []; view = 'room'; stopPoll();
   const isT = S.role === 'teacher';
-  const info = isT ? (code === 'ALL' ? { team: '📢 전체 공지', booth: '24개 팀 모두에게 보내요' } : (rooms.find(r => r.code === code) || { team: code, booth: '' })) : { team: S.team, booth: S.booth };
+  const info = isT ? (code === 'ALL' ? { team: '📢 전체 공지', booth: '25개 팀 모두에게 보내요' } : (rooms.find(r => r.code === code) || { team: code, booth: '' })) : { team: S.team, booth: S.booth };
   app.innerHTML = `<div class="top">${isT ? '<button class="ib" id="back">←</button>' : ''}
     <div class="ttl"><b>${esc(info.team)}</b><span>${esc(info.booth || '')}${isT ? '' : ' · ' + esc(S.member)}</span></div>
     <button class="ib" id="bell">🔕</button><button class="ib" id="more">⋯</button></div>
     <div class="nbar hide" id="nbar"><b>새 메시지 알림을 받을까요?</b><button id="non">알림 켜기</button><button class="x" id="nx">✕</button></div>
     <div class="msgs" id="ms"><div class="empty">불러오는 중…</div></div>
-    <div class="comp"><textarea id="tx" rows="1" placeholder="${code === 'ALL' ? '24개 팀에게 보낼 공지' : '메시지 입력'}" maxlength="1000"></textarea><button class="send" id="sd" disabled>➤</button></div>`;
+    <div class="comp"><textarea id="tx" rows="1" placeholder="${code === 'ALL' ? '25개 팀에게 보낼 공지' : '메시지 입력'}" maxlength="1000"></textarea><button class="send" id="sd" disabled>➤</button></div>`;
   if (isT) $('#back').onclick = () => renderRooms();
   $('#more').onclick = () => sheet(`<button id="h1">🔔 알림 받는 방법</button>${isT ? '' : '<button id="h2">🔄 새로고침</button>'}<button id="h3" class="d">나가기(로그아웃)</button><button id="h4">닫기</button>`, p => {
     $('#h1', p).onclick = () => { closeSheet(); showHelp(); };
@@ -290,7 +309,7 @@ async function openRoom(code) {
   sd.onclick = send;
   async function send() {
     const body = tx.value.trim(); if (!body) return;
-    if (code === 'ALL' && !confirm('24개 팀 모두에게 공지를 보낼까요?')) return;
+    if (code === 'ALL' && !confirm('25개 팀 모두에게 공지를 보낼까요?')) return;
     sd.disabled = true;
     try { const id = await rpc('expo_chat_send', { p_token: S.token, p_room: code, p_body: body }); tx.value = ''; tx.oninput(); pushNotify(id); await poll(true); }
     catch (e) { toast(errMsg(e), 3000); sd.disabled = false; }
@@ -358,14 +377,14 @@ function msgMenu(id) {
 let roomsTab = 'rooms';
 async function renderRooms() {
   view = 'rooms'; stopPoll(); room = null;
-  app.innerHTML = `<div class="top"><div class="ttl"><b>선생님 · 팀 단톡방</b><span>24개 팀 · 전체 공지 · 신고함</span></div>
+  app.innerHTML = `<div class="top"><div class="ttl"><b>선생님 · 팀 단톡방</b><span>25개 팀 · 전체 공지 · 신고함</span></div>
     <button class="ib" id="rep">🚩<span class="dot hide" id="rcnt"></span></button><button class="ib" id="bell">🔕</button><button class="ib" id="more">⋯</button></div>
     <div class="list" id="ls"><div class="empty">불러오는 중…</div></div>`;
   const setBell = async () => { $('#bell').textContent = (await pushState()) ? '🔔' : '🔕'; };
   setBell();
   $('#bell').onclick = async () => {
-    if (await pushState()) { if (confirm('이 기기에서 알림을 끌까요? (24개 방의 모든 새 메시지 알림이 와요)')) { await unsubscribe(); setBell(); } }
-    else { if (confirm('24개 방의 새 메시지마다 알림이 와요. 켤까요?')) { try { await subscribe(); } catch (e) { toast(errMsg(e)); } setBell(); } }
+    if (await pushState()) { if (confirm('이 기기에서 알림을 끌까요? (25개 방의 모든 새 메시지 알림이 와요)')) { await unsubscribe(); setBell(); } }
+    else { if (confirm('25개 방의 새 메시지마다 알림이 와요. 켤까요?')) { try { await subscribe(); } catch (e) { toast(errMsg(e)); } setBell(); } }
   };
   $('#more').onclick = () => sheet(`<button id="h1">🔔 알림 받는 방법</button><button id="h3" class="d">나가기(로그아웃)</button><button id="h4">닫기</button>`, p => {
     $('#h1', p).onclick = () => { closeSheet(); showHelp(); };
@@ -382,8 +401,9 @@ async function loadRooms() {
     [rooms, reports] = await Promise.all([rpc('expo_chat_admin_rooms', { p_token: S.token }), rpc('expo_chat_admin_reports', { p_token: S.token })]);
     rooms = rooms || []; reports = reports || [];
     drawRooms();
+    if (await loadStatus() && view === 'rooms') drawRooms();
   } catch (e) { const ls = $('#ls'); if (ls) ls.innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; }
-  if (view === 'rooms') timer = setTimeout(loadRooms, 10000);
+  if (view === 'rooms') { stopPoll(); timer = setTimeout(loadRooms, 10000); }
 }
 function seenKey(c) { return 'seen_' + c; }
 function drawRooms() {
@@ -400,8 +420,9 @@ function drawRooms() {
     ls.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('이 메시지를 삭제할까요?')) return; await rpc('expo_chat_delete', { p_token: S.token, p_id: +b.dataset.del }); toast('삭제했어요'); loadRooms(); });
     return;
   }
+  if (roomsTab === 'status') { drawStatus(ls); return; }
   const sorted = [...rooms].sort((a, b) => (b.last_id || 0) - (a.last_id || 0) || String(a.leader_class_no).localeCompare(String(b.leader_class_no)));
-  let h = `<button class="room ann-room" data-r="ALL"><div class="av">📢</div><div class="mid"><b>전체 공지 보내기</b><span>24개 팀 방에 한 번에 보내고 알림이 가요</span></div></button><div class="sect">팀 방 (최근 대화 순)</div>`;
+  let h = `<button class="room ann-room" data-r="ALL"><div class="av">📢</div><div class="mid"><b>전체 공지 보내기</b><span>25개 팀 방에 한 번에 보내고 알림이 가요</span></div></button>${statusCard()}<div class="sect">팀 방 (최근 대화 순)</div>`;
   for (const r of sorted) {
     let seen = 0; try { seen = +localStorage.getItem(seenKey(r.code)) || 0; } catch (_) {}
     const nw = r.last_id && r.last_id > seen;
@@ -411,6 +432,102 @@ function drawRooms() {
   }
   ls.innerHTML = h;
   ls.querySelectorAll('[data-r]').forEach(b => b.onclick = () => openRoom(b.dataset.r));
+  $('#stgo').onclick = () => { roomsTab = 'status'; drawRooms(); ls.scrollTop = 0; };
+}
+
+/* ===== 선생님: 준비 현황판 ===== */
+let stCache = {}, stReady = false, stN = 0, stDone = null, stBusy = false, stFresh = false;   // 방마다 {sig, s:'done'|'check'|'', m:근거 메시지}
+let marks = {}; try { marks = JSON.parse(localStorage.getItem('done_mark') || '{}') || {}; } catch (_) {}
+// 글 하나를 읽어 'done'(완료) · 'neg'(완료가 아니라는 말) · 'weak'(제출·마무리처럼 애매한 말) · '' 로 나눔
+function readDone(t) {
+  const k = (String(t || '').match(/[^.!?\n]+[.!?\n]*/g) || []).map(readPart);
+  return k.includes('neg') ? 'neg' : k.includes('done') ? 'done' : k.includes('weak') ? 'weak' : '';
+}
+function readPart(t) {
+  if (/완료/.test(t)) {
+    if (/미완료|아직|거의|곧\s*완료|(안|못)\s*완료|완료\s*(를|가|는|은)?\s*(안|못|전|예정|하지|되지|할|하겠|하려|하면|되면)|완료.*(안\s*(됐|되|된|했)|못\s*(했|하|한))/.test(t)) return 'neg';
+    if (/\?|나요|까요|언제/.test(t)) return 'weak';
+    return 'done';
+  }
+  return /제출|끝났|끝냈|마쳤|마무리|다\s*(했|됐|되었|만들)|준비\s*(됐|되었|끝)/.test(t) ? 'weak' : '';
+}
+function judge(list, code) {
+  let s = '', m = null, kind = ''; const from = Date.parse(DONE_FROM);
+  for (const x of list) {
+    if (x.room !== code || x.role === 'teacher' || x.deleted || Date.parse(x.at) < from) continue;
+    const k = readDone(x.body);
+    if (k === 'done') s = 'done'; else if (k === 'neg' || (k === 'weak' && s !== 'done')) s = 'check'; else continue;
+    m = x; kind = k;
+  }
+  return { s, m, kind };
+}
+async function loadStatus() {
+  if (stBusy) return false; stBusy = true;
+  try {
+    const fresh = stFresh || ++stN % 30 === 0; stFresh = false;   // 5분마다 처음부터 다시 읽음(지난 글 삭제 반영)
+    const from = Date.parse(DONE_FROM), next = {}, need = [];
+    for (const r of rooms) {
+      const sig = [r.last_id, r.count, r.last && r.last.body].join('|'), old = stCache[r.code];
+      if (!r.last || Date.parse(r.last.at) < from) next[r.code] = { sig, s: '', m: null };
+      else { if (old) next[r.code] = old; if (fresh || !old || old.sig !== sig) need.push([r, sig]); }
+    }
+    for (let i = 0; i < need.length; i += 5) await Promise.all(need.slice(i, i + 5).map(async ([r, sig]) => {
+      try { next[r.code] = { sig, ...judge(await rpc('expo_chat_fetch', { p_token: S.token, p_room: r.code, p_after: 0 }) || [], r.code) }; } catch (_) {}
+    }));
+    if (!S || rooms.some(r => !next[r.code])) return false;   // 처음부터 다 읽지 못했으면 다음 주기에 다시
+    const first = !stReady; stCache = next; stReady = true; stAt = new Date().toISOString();
+    const now = doneCodes(), add = stDone ? rooms.filter(r => now.includes(r.code) && !stDone.includes(r.code)) : [];
+    if (add.length) toast(`🎉 ${add.map(r => r.team).join(', ')} 준비 완료! (${now.length}/${rooms.length}팀)`, 5000);
+    stDone = now;
+    return first || need.length > 0;
+  } finally { stBusy = false; }
+}
+const doneCodes = () => rooms.filter(r => statusOf(r).s === 'done').map(r => r.code);
+let stAt = '';
+// 직접 표시한 것이 있으면 그것을 쓰되, 그 뒤에 학생이 새로 답하면 새 답을 따름
+function statusOf(r) {
+  const c = stCache[r.code] || { s: '', m: null }, k = marks[r.code];
+  if (k && !(c.m && c.m.id > k.id && !(k.v === 'done' && c.kind === 'weak'))) return { s: k.v, m: c.m, hand: true };
+  return { s: c.s || 'todo', m: c.m, hand: false };
+}
+function groupStatus() {
+  const g = { todo: [], check: [], done: [] };
+  [...rooms].sort((a, b) => String(a.leader_class_no).localeCompare(String(b.leader_class_no))).forEach(r => { const s = statusOf(r); g[s.s].push({ r, ...s }); });
+  return g;
+}
+const stBar = g => { const n = rooms.length || 1; return `<div class="sbar"><i class="d" style="width:${g.done.length / n * 100}%"></i><i class="c" style="width:${g.check.length / n * 100}%"></i></div>`; };
+function statusCard() {
+  const g = stReady ? groupStatus() : null;
+  return `<button class="room st-room" id="stgo"><div class="av">📋</div><div class="mid"><b>준비 현황판</b><span>${g ? `완료 ${g.done.length} · 확인 필요 ${g.check.length} · 미완료 ${g.todo.length}` : '팀별 답변을 읽는 중…'}</span>${g ? stBar(g) : ''}</div></button>`;
+}
+const classNo = v => { const s = String(v || ''); return /^\d{5}$/.test(s) ? `${s[0]}학년 ${+s.slice(1, 3)}반 ${+s.slice(3)}번` : s; };
+function drawStatus(ls) {
+  const top = ls.scrollTop, back = `<div class="sect">📋 준비 현황판 <a href="#" id="tb" style="float:right">방 목록으로</a></div>`;
+  const bindBack = () => { $('#tb').onclick = e => { e.preventDefault(); roomsTab = 'rooms'; drawRooms(); ls.scrollTop = 0; }; };
+  if (!stReady) { ls.innerHTML = back + '<div class="empty">팀별 답변을 읽는 중…</div>'; bindBack(); return; }
+  const g = groupStatus();
+  const row = ({ r, s, m, hand }) => `<div class="strow ${s}"><button class="go" data-r="${esc(r.code)}"><b>${esc(r.team)}</b><span>대표 ${esc(classNo(r.leader_class_no))}</span>
+    <span>${hand ? '✋ 선생님이 직접 표시' : m ? `${esc(m.sender)}: ${esc(m.body.slice(0, 80))} · ${fmtDay(m.at).split(' ').slice(0, 2).join(' ')} ${fmtTime(m.at)}` : '아직 완료 답변이 없어요'}</span></button>
+    <button class="mk" data-mk="${esc(r.code)}" data-v="${s === 'done' ? 'todo' : 'done'}">${s === 'done' ? '완료 취소' : '완료 처리'}</button></div>`;
+  const sec = (t, a) => a.length ? `<div class="stt">${t} ${a.length}팀</div>` + a.map(row).join('') : '';
+  ls.innerHTML = back + `<div class="sthead"><div class="big">완료 ${g.done.length} / ${rooms.length}팀<small>확인 필요 ${g.check.length} · 미완료 ${g.todo.length}</small></div>${stBar(g)}
+    <div class="upd">${fmtDay(DONE_FROM)} ${fmtTime(DONE_FROM)} 이후 답변 기준 · ${fmtTime(stAt)} 확인<br>오른쪽 버튼으로 직접 바꾼 표시는 이 기기에만 저장돼요.</div>
+    <div class="act"><button class="p" id="stcp">📋 명단 복사</button><button id="strf">🔄 새로고침</button></div></div>`
+    + sec('❌ 미완료', g.todo) + sec('❓ 확인 필요', g.check) + sec('✅ 완료', g.done);
+  ls.scrollTop = top; bindBack();
+  ls.querySelectorAll('[data-r]').forEach(b => b.onclick = () => openRoom(b.dataset.r));
+  ls.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => {
+    const c = b.dataset.mk, r = rooms.find(x => x.code === c), auto = (stCache[c] || {}).s || 'todo';
+    if (auto === b.dataset.v) delete marks[c]; else marks[c] = { v: b.dataset.v, id: r.last_id || 0 };
+    try { localStorage.setItem('done_mark', JSON.stringify(marks)); } catch (_) {}
+    stDone = doneCodes(); drawRooms();
+  });
+  $('#stcp').onclick = async () => {
+    const line = (t, a) => `${t} (${a.length}팀)\n${a.map(x => x.r.team).join(', ') || '없음'}`, d = new Date().toISOString();
+    const text = [`[AI 박람회 준비 현황] ${fmtDay(d)} ${fmtTime(d)}`, line('✅ 완료', g.done), ...(g.check.length ? [line('❓ 확인 필요', g.check)] : []), line('❌ 미완료', g.todo)].join('\n\n');
+    try { await navigator.clipboard.writeText(text); toast('명단을 복사했어요'); } catch (_) { toast('복사하지 못했어요'); }
+  };
+  $('#strf').onclick = async () => { const b = $('#strf'); b.disabled = true; b.textContent = '읽는 중…'; stopPoll(); while (stBusy) await new Promise(r => setTimeout(r, 100)); stFresh = true; await loadRooms(); toast('새로 확인했어요'); };
 }
 // 선생님이 방을 열면 그 방을 읽음 처리
 const _draw = drawMsgs;
